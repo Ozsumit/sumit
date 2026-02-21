@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import Link from "next/link";
 import {
   motion,
   AnimatePresence,
@@ -64,13 +63,6 @@ const CONTENT = {
   ],
 };
 
-// --- HELPERS ---
-const getIcon = (name: string) => {
-  const icons: any = { Smartphone, Code2, Cpu, Zap, Layers };
-  const Icon = icons[name] || Layers;
-  return <Icon size={18} />;
-};
-
 // --- MICRO-COMPONENTS ---
 const DotPattern = () => (
   <div className="absolute inset-0 -z-10 h-full w-full bg-[#F2F2F2] bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_70%,transparent_100%)]" />
@@ -91,6 +83,281 @@ const TechLogo = ({ slug, name }: { slug: string; name: string }) => (
 
 // --- INTERACTIVE COMPONENTS ---
 
+// Configured to look for these files in your Next.js "public" directory
+const IMAGE_SOURCES = ["/logos.svg", "/vass-logo.svg"];
+
+const ParticleLogo = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeIdxRef = useRef(0);
+  const mouseRef = useRef({ x: -1000, y: -1000, radius: 90, hover: false });
+  const particlesRef = useRef<any[]>([]);
+
+  // Sync state to ref for the requestAnimationFrame loop
+  useEffect(() => {
+    activeIdxRef.current = activeIdx;
+  }, [activeIdx]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+
+    let animationFrameId: number;
+
+    class Particle {
+      x: number;
+      y: number;
+      t1: { x: number; y: number };
+      t2: { x: number; y: number };
+      vx: number;
+      vy: number;
+      friction: number;
+      ease: number;
+      baseSize: number;
+      size: number;
+      baseAlpha: number;
+      alpha: number;
+      colorRGB: string;
+      randomOffset: number;
+
+      constructor(
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        isAccent: boolean,
+      ) {
+        // Start randomly dispersed
+        this.x = Math.random() * 300;
+        this.y = Math.random() * 300;
+        this.t1 = { x: x1, y: y1 };
+        this.t2 = { x: x2, y: y2 };
+        this.vx = 0;
+        this.vy = 0;
+
+        // Liquid physics variables
+        this.friction = 0.82 + Math.random() * 0.05;
+        this.ease = 0.03 + Math.random() * 0.03;
+
+        this.baseSize = Math.random() * 1.2 + 0.6;
+        this.size = this.baseSize;
+
+        this.baseAlpha = 0.4 + Math.random() * 0.4;
+        this.alpha = this.baseAlpha;
+
+        this.colorRGB = "255, 255, 255"; // RGB for dynamic alpha
+        this.randomOffset = Math.random() * Math.PI * 2;
+      }
+
+      update(currentTargetIdx: number) {
+        let tx = currentTargetIdx === 0 ? this.t1.x : this.t2.x;
+        let ty = currentTargetIdx === 0 ? this.t1.y : this.t2.y;
+
+        // Subtle organic breathing motion
+        tx += Math.sin(Date.now() * 0.0015 + this.randomOffset) * 1.5;
+        ty += Math.cos(Date.now() * 0.0015 + this.randomOffset) * 1.5;
+
+        const mouse = mouseRef.current;
+        let targetSize = this.baseSize;
+        let targetAlpha = this.baseAlpha;
+
+        // Fluid Repulsion & Illumination Effect
+        if (mouse.hover) {
+          const dxM = this.x - mouse.x;
+          const dyM = this.y - mouse.y;
+          const distM = Math.sqrt(dxM * dxM + dyM * dyM);
+
+          if (distM < mouse.radius) {
+            const force = (mouse.radius - distM) / mouse.radius;
+
+            // Soft push outward
+            this.vx += (dxM / distM) * force * 2.7;
+            this.vy += (dyM / distM) * force * 2.7;
+
+            // Illuminate (swell size and opacity)
+            targetSize = this.baseSize + force * 3;
+            targetAlpha = Math.min(1, this.baseAlpha + force);
+          }
+        }
+
+        // Smoothly interpolate size and alpha
+        this.size += (targetSize - this.size) * 0.15;
+        this.alpha += (targetAlpha - this.alpha) * 0.15;
+
+        // Apply spring pull towards target
+        this.vx += (tx - this.x) * this.ease;
+        this.vy += (ty - this.y) * this.ease;
+
+        // Apply friction
+        this.vx *= this.friction;
+        this.vy *= this.friction;
+
+        // Move particle
+        this.x += this.vx;
+        this.y += this.vy;
+      }
+
+      draw() {
+        ctx!.fillStyle = `rgba(${this.colorRGB}, ${this.alpha})`;
+        ctx!.beginPath();
+        ctx!.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx!.fill();
+      }
+    }
+
+    // Safely load External SVGs into coordinates
+    const getPixelsFromExternalImage = (
+      url: string,
+    ): Promise<{ x: number; y: number }[]> => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+
+        img.onload = () => {
+          const oc = document.createElement("canvas");
+          oc.width = 300;
+          oc.height = 300;
+          const octx = oc.getContext("2d", { willReadFrequently: true })!;
+
+          const drawSize = 160;
+          const offset = (300 - drawSize) / 2;
+
+          octx.clearRect(0, 0, 300, 300);
+          octx.drawImage(img, offset, offset, drawSize, drawSize);
+
+          const data = octx.getImageData(0, 0, 300, 300).data;
+          const coords = [];
+
+          // Step by 4 for nice density
+          for (let y = 0; y < 300; y += 4) {
+            for (let x = 0; x < 300; x += 4) {
+              if (data[(y * 300 + x) * 4 + 3] > 128) coords.push({ x, y });
+            }
+          }
+          resolve(coords);
+        };
+
+        img.onerror = () => {
+          console.error(`Failed to load: ${url}`);
+          resolve([]);
+        };
+
+        img.src = url;
+      });
+    };
+
+    const init = async () => {
+      canvas.width = 300;
+      canvas.height = 300;
+
+      const [coords1, coords2] = await Promise.all([
+        getPixelsFromExternalImage(IMAGE_SOURCES[0]),
+        getPixelsFromExternalImage(IMAGE_SOURCES[1]),
+      ]);
+
+      // Fallback shapes if images are missing or broken
+      if (coords1.length === 0) {
+        for (let i = 0; i < 300; i += 2)
+          coords1.push({
+            x: 150 + Math.cos(i) * 60,
+            y: 150 + Math.sin(i) * 60,
+          });
+      }
+      if (coords2.length === 0) {
+        for (let i = 0; i < 400; i += 1.5)
+          coords2.push({
+            x: 150 + Math.sin(i * 2) * 70,
+            y: 150 + Math.cos(i * 3) * 70,
+          });
+      }
+
+      const maxCount = Math.max(coords1.length, coords2.length);
+      particlesRef.current = [];
+
+      for (let i = 0; i < maxCount; i++) {
+        const c1 = coords1[i % coords1.length];
+        const c2 = coords2[i % coords2.length];
+
+        // 4% chance of being the theme red accent color
+        const isAccent = Math.random() > 0.96;
+
+        particlesRef.current.push(
+          new Particle(c1.x, c1.y, c2.x, c2.y, isAccent),
+        );
+      }
+
+      animate();
+    };
+
+    const animate = () => {
+      // Clear with slight opacity for a tiny motion blur trail
+      ctx.fillStyle = "rgba(26, 26, 26, 0.4)";
+      ctx.fillRect(0, 0, 300, 300);
+
+      const currentIdx = activeIdxRef.current;
+
+      particlesRef.current.forEach((p) => {
+        p.update(currentIdx);
+        p.draw();
+      });
+
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    init();
+    return () => cancelAnimationFrame(animationFrameId);
+  }, []);
+
+  // Interval for morphing states
+  useEffect(() => {
+    const timer = setInterval(
+      () => setActiveIdx((prev) => (prev === 0 ? 1 : 0)),
+      6500,
+    );
+    return () => clearInterval(timer);
+  }, []);
+
+  // Localized Precise Mouse Tracking
+  const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (300 / rect.width);
+    const y = (e.clientY - rect.top) * (300 / rect.height);
+    mouseRef.current = { x, y, radius: 70, hover: true }; // 70px Repulsion/Lens Well
+  };
+
+  const handlePointerLeave = () => {
+    mouseRef.current.hover = false;
+  };
+
+  return (
+    <div
+      onMouseMove={handlePointerMove}
+      onMouseLeave={handlePointerLeave}
+      className="w-full h-full min-h-[240px] bg-[#1a1a1a] rounded-[2rem] flex flex-col items-center justify-center overflow-hidden border border-white/10 group cursor-crosshair relative transition-colors duration-500 hover:border-white/20 shadow-inner"
+    >
+      <canvas ref={canvasRef} className="w-[240px] h-[240px]" />
+
+      {/* HUD Elements */}
+      <div className="absolute bottom-6 flex gap-1.5 z-10">
+        <div
+          className={`h-1.5 rounded-full transition-all duration-700 ease-in-out ${activeIdx === 0 ? "w-6 bg-[#FF3B30]" : "w-1.5 bg-white/20"}`}
+        />
+        <div
+          className={`h-1.5 rounded-full transition-all duration-700 ease-in-out ${activeIdx === 1 ? "w-6 bg-[#FF3B30]" : "w-1.5 bg-white/20"}`}
+        />
+      </div>
+
+      <div className="absolute top-6 left-6 text-[9px] font-mono text-white/30 uppercase tracking-[0.2em] flex flex-col gap-1">
+        <span>Fluid Morph Engine</span>
+        <span className="text-white/80">
+          Shape: {activeIdx === 0 ? "01" : "02"}
+        </span>
+      </div>
+    </div>
+  );
+};
 const SwissEye = () => {
   const [rotate, setRotate] = useState(0);
 
@@ -138,14 +405,9 @@ const SwissMouth = () => {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  // Smooth out the mouse values
   const springX = useSpring(mouseX, { stiffness: 100, damping: 20 });
   const springY = useSpring(mouseY, { stiffness: 100, damping: 20 });
-
-  // Map mouse Y to the "openness" of the mouth (distance between lips)
   const gap = useTransform(springY, [-150, 150], [60, 5]);
-
-  // Map mouse X to the tongue position
   const tongueX = useTransform(springX, [-150, 150], [-40, 40]);
 
   const handleMouseMove = (e: React.MouseEvent) => {
@@ -159,7 +421,7 @@ const SwissMouth = () => {
 
   const handleMouseLeave = () => {
     mouseX.set(0);
-    mouseY.set(150); // Close mouth on leave
+    mouseY.set(150);
   };
 
   return (
@@ -169,36 +431,20 @@ const SwissMouth = () => {
       onMouseLeave={handleMouseLeave}
       className="w-full h-full bg-[#1a1a1a] rounded-[2rem] relative overflow-hidden flex flex-col items-center justify-center cursor-crosshair group"
     >
-      {/* Background Grid Pattern for texture */}
       <div className="absolute inset-0 opacity-10 bg-[linear-gradient(rgba(255,255,255,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[size:20px_20px]" />
-
-      {/* The Mouth Assembly */}
       <div className="relative z-10 flex flex-col items-center justify-center h-32 w-48">
-        {/* Top Lip */}
         <motion.div
           className="w-32 h-8 bg-[#F5F5F0] rounded-full z-20 shadow-lg"
           style={{ marginBottom: gap }}
         />
-
-        {/* Tongue (Visible only when gap opens) */}
         <motion.div
           className="absolute w-16 h-16 bg-[#FF3B30] rounded-full z-10"
-          style={{
-            x: tongueX,
-            scale: useTransform(gap, [5, 60], [0.5, 1.2]),
-          }}
+          style={{ x: tongueX, scale: useTransform(gap, [5, 60], [0.5, 1.2]) }}
         />
-
-        {/* Bottom Lip */}
         <motion.div
           className="w-32 h-8 bg-[#F5F5F0] rounded-full z-20 shadow-lg"
           style={{ marginTop: gap }}
         />
-      </div>
-
-      {/* Text hint */}
-      <div className="absolute bottom-6 opacity-0 group-hover:opacity-40 transition-opacity text-white font-mono text-xs uppercase tracking-widest">
-        Say Hello
       </div>
     </div>
   );
@@ -253,77 +499,9 @@ const StackGrid = () => (
   </div>
 );
 
-// --- INTERACTIVE LOGOS ---
-const InteractiveLogos = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setMousePos({
-        x: e.clientX - rect.left - rect.width / 2,
-        y: e.clientY - rect.top - rect.height / 2,
-      });
-    };
-    const container = containerRef.current;
-    container?.addEventListener("mousemove", handleMouseMove);
-    return () => container?.removeEventListener("mousemove", handleMouseMove);
-  }, []);
-
-  const logos = [
-    { src: "/logos.svg", alt: "Logo 1" },
-    { src: "/vass-logo.svg", alt: "Logo 2" },
-  ];
-
-  return (
-    <div
-      ref={containerRef}
-      className="w-full h-full bg-[#fff] rounded-[2rem] p-6 flex items-center border border-black/5 justify-around overflow-hidden relative cursor-pointer group"
-    >
-      {logos.map((logo, index) => {
-        const factor = index === 0 ? 1 : -1;
-        return (
-          <motion.img
-            key={logo.alt}
-            src={logo.src}
-            alt={logo.alt}
-            className="w-24 h-24 md:w-32 md:h-32 rounded-lg shadow-lg"
-            style={{
-              x: mousePos.x * 0.05 * factor,
-              y: mousePos.y * 0.05 * factor,
-            }}
-            whileHover={{ scale: 1.1 }}
-            transition={{ type: "spring", stiffness: 100, damping: 10 }}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
 // --- MAIN PAGE ---
 export default function Home() {
-  const [projects, setProjects] = useState<Project[]>([]);
   const [toast, setToast] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  // FETCH PROJECTS
-  useEffect(() => {
-    const getProjects = async () => {
-      try {
-        const response = await fetch("/data/projects.json");
-        const data = await response.json();
-        setProjects(data);
-      } catch (err) {
-        console.error("Failed to fetch projects:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    getProjects();
-  }, []);
 
   const copyEmail = () => {
     navigator.clipboard.writeText(CONTENT.profile.email);
@@ -352,19 +530,11 @@ export default function Home() {
       <main className="max-w-screen mx-auto px-4 md:px-8 pt-32">
         <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6 auto-rows-[minmax(180px,auto)]">
           {/* MAIN INTRO */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="col-span-1 md:col-span-4 lg:col-span-4 row-span-2 bg-white rounded-[2.5rem] p-8 md:p-12 flex flex-col justify-between group border border-transparent hover:border-black/5 transition-all"
-          >
+          <motion.div className="col-span-1 md:col-span-4 lg:col-span-4 row-span-2 bg-white rounded-[2.5rem] p-8 md:p-12 flex flex-col justify-between group border border-transparent hover:border-black/5 transition-all">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-2">
                 <div
-                  className={`w-2 h-2 ${
-                    CONTENT.profile.availability.status
-                      ? "bg-[#FF3B30]"
-                      : "bg-gray-400"
-                  } rounded-full animate-pulse`}
+                  className={`w-2 h-2 ${CONTENT.profile.availability.status ? "bg-[#FF3B30]" : "bg-gray-400"} rounded-full animate-pulse`}
                 />
                 <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">
                   {CONTENT.profile.availability.text}
@@ -375,7 +545,6 @@ export default function Home() {
                 className="text-[#FF3B30] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0"
               />
             </div>
-
             <div className="space-y-4">
               <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight leading-[1.04] whitespace-pre-line">
                 {CONTENT.profile.headline}
@@ -387,53 +556,28 @@ export default function Home() {
           </motion.div>
 
           {/* RADAR */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1 }}
-            className="col-span-1 md:col-span-2 lg:col-span-2 row-span-1 min-h-[220px]"
-          >
+          <motion.div className="col-span-1 md:col-span-2 lg:col-span-2 row-span-1 min-h-[220px]">
             <RadarWidget />
           </motion.div>
 
           {/* EYE */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className="col-span-1 md:col-span-2 lg:col-span-2 row-span-1 min-h-[220px]"
-          >
+          <motion.div className="col-span-1 md:col-span-2 lg:col-span-2 row-span-1 min-h-[220px]">
             <SwissEye />
           </motion.div>
 
-          {/* MOUTH (Replaced Services) */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="col-span-1 md:col-span-2 lg:col-span-2 row-span-2"
-          >
+          {/* MOUTH */}
+          <motion.div className="col-span-1 md:col-span-2 lg:col-span-2 row-span-2">
             <SwissMouth />
           </motion.div>
 
           {/* STACK GRID */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="col-span-1 md:col-span-2 lg:col-span-2 row-span-2"
-          >
+          <motion.div className="col-span-1 md:col-span-2 lg:col-span-2 row-span-2">
             <StackGrid />
           </motion.div>
 
-          {/* INTERACTIVE LOGOS */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="col-span-1 md:col-span-2 row-span-1"
-          >
-            <InteractiveLogos />
+          {/* PARTICLE LOGO (Replaced InteractiveLogos) */}
+          <motion.div className="col-span-1 md:col-span-2 row-span-1">
+            <ParticleLogo />
           </motion.div>
 
           {/* CONTACT ACTION */}
@@ -448,10 +592,7 @@ export default function Home() {
           </motion.button>
         </div>
 
-        {/* OTHER SECTIONS */}
-
         <ProjectSection />
-
         <ExperienceSection />
         <Services />
         <ContactCTA />
