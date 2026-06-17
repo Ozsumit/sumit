@@ -88,16 +88,10 @@ const Footer = () => {
 
             <div className="flex flex-col gap-2">
               <a
-                href="mailto:developer@sumit.info.np"
+                href="mailto:mail@sumit.info.np"
                 className="text-3xl md:text-6xl font-black tracking-tighter text-m3-surface-variant hover:text-white hover:translate-x-4 transition-all duration-300"
               >
                 Email
-              </a>
-              <a
-                href="https://www.instagram.com/sumitp._"
-                className="text-3xl md:text-6xl font-black tracking-tighter text-m3-surface-variant hover:text-white hover:translate-x-4 transition-all duration-300"
-              >
-                Instagram
               </a>
               <a
                 href="https://github.com/ozsumit"
@@ -110,6 +104,12 @@ const Footer = () => {
                 className="text-3xl md:text-6xl font-black tracking-tighter text-m3-surface-variant hover:text-white hover:translate-x-4 transition-all duration-300"
               >
                 LinkedIn
+              </a>
+              <a
+                href="https://www.instagram.com/sumitp._"
+                className="text-3xl md:text-6xl font-black tracking-tighter text-m3-surface-variant hover:text-white hover:translate-x-4 transition-all duration-300"
+              >
+                Instagram
               </a>
             </div>
           </div>

@@ -12,6 +12,7 @@ import {
   Send,
   CheckCircle,
   Instagram,
+  Code2,
 } from "lucide-react";
 import Header from "@/components/header";
 
@@ -54,7 +55,7 @@ export default function ContactPage() {
       icon: Mail,
       label: "Email",
       value: "mail@sumit.info.np",
-      href: "mailto:mail@sumit.sumit.info.np",
+      href: "mailto:mail@sumit.info.np",
     },
     {
       icon: Phone,
@@ -73,7 +74,7 @@ export default function ContactPage() {
     {
       label: "LinkedIn",
       icon: Linkedin,
-      href: "https://linkedin.com/sumitpokhrel",
+      href: "https://www.linkedin.com/in/sumit-pokhrel-/",
     },
     {
       label: "Instagram",
