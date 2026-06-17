@@ -41,15 +41,15 @@ interface Project {
 // --- CONTENT ---
 const CONTENT = {
   profile: {
-    name: "Alex Chen",
-    initials: "AC.",
-    role: "Designer & Developer",
+    name: "Sumit Pokhrel",
+    initials: "SP.",
+    role: "Front-End Developer & UI/UX Designer",
     headline: "Developing\nMinimialism with Purpose.",
     subheadline: "Specialized in modern interfaces and fluid design systems.",
     availability: { status: true, text: "Available for projects" },
     location: "New-Baneshwor, Kathmandu",
     timeZone: "gmt+5:45",
-    email: "devloper@sumit.info.np",
+    email: "mail@sumit.info.np",
   },
   stack: [
     { name: "Next.js", slug: "nextdotjs" },
@@ -546,9 +546,12 @@ export default function Home() {
               />
             </div>
             <div className="space-y-4">
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight leading-[1.04] whitespace-pre-line">
-                {CONTENT.profile.headline}
+              <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
+                {CONTENT.profile.name}
               </h1>
+              <p className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight leading-[1.04] whitespace-pre-line">
+                {CONTENT.profile.headline}
+              </p>
               <p className="text-lg md:text-xl font-medium text-neutral-500 max-w-lg leading-relaxed pt-4">
                 {CONTENT.profile.subheadline}
               </p>

@@ -10,12 +10,9 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sumit Pokhrel",
-  // description:x
-
-  // "Digital designer and developer specializing in modern interfaces, design systems, and user-centered experiences with Swiss-inspired aesthetics.",
-  // generator: "v0.app",
-
+  title: "Sumit Pokhrel | Front-End Developer & UI/UX Designer",
+  description:
+    "Official portfolio of Sumit Pokhrel, a front-end developer and UI/UX designer based in Kathmandu, specializing in React, Next.js, and WebGL.",
   icons: {
     icon: [
       {
@@ -40,9 +37,31 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: "Sumit Pokhrel",
+    url: "https://sumit.info.np",
+    jobTitle: "Front-End Developer & UI/UX Designer",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Kathmandu",
+      addressCountry: "Nepal",
+    },
+    sameAs: [
+      "https://github.com/ozsumit",
+      "https://www.linkedin.com/in/sumit-pokhrel-/",
+      "https://www.instagram.com/sumitp._",
+    ],
+  };
+
   return (
     <html lang="en">
       <body className={`font-sans antialiased`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <Header />
         {children}
         <Footer />
